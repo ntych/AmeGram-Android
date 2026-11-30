@@ -4,6 +4,7 @@ package org.telegram.messenger.amegram;
 import android.content.SharedPreferences;
 import org.junit.Test;
 
+import java.io.ByteArrayInputStream;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -25,18 +26,26 @@ public class AmeGramSettingsBackupTest {
     }
 
     @Test
-    public void restoringAndResettingPreserveUnknownPreferences() {
+    public void restoresNewCopiesAndKeepsAccentOnLegacyImport() throws Exception {
         Store store = new Store();
         store.memory.put("unrelated", "keep");
         AmeGramSettings settings = new AmeGramSettings(store.preferences);
-        assertTrue(settings.restore(new AmeGramBackup.Snapshot(true)));
+        assertEquals(AmeGramAccent.DEFAULT, settings.accent());
+        settings.setAccent(AmeGramAccent.TEAL);
+        byte[] legacy = AmeGramBackup.encode(new AmeGramBackup.Snapshot(true));
+        assertTrue(settings.restore(AmeGramBackup.decode(new ByteArrayInputStream(legacy))));
+        assertEquals(AmeGramAccent.TEAL, new AmeGramSettings(store.preferences).accent());
+        assertTrue(settings.usesOledDarkBackground());
+        assertTrue(settings.restore(new AmeGramBackup.Snapshot(true, AmeGramAccent.ROSE)));
+        assertEquals(AmeGramAccent.ROSE.id, store.disk.get("accent"));
         assertTrue(new AmeGramSettings(store.preferences).usesOledDarkBackground());
         assertEquals(true, store.disk.get("oled_dark_background"));
         assertEquals("keep", store.memory.get("unrelated"));
-        assertTrue(settings.restore(new AmeGramBackup.Snapshot(false)));
+        assertTrue(settings.restore(new AmeGramBackup.Snapshot(false, AmeGramAccent.DEFAULT)));
         assertFalse(settings.usesOledDarkBackground());
+        assertEquals(AmeGramAccent.DEFAULT, settings.accent());
         assertEquals("keep", store.memory.get("unrelated"));
-        assertEquals(2, store.commits);
+        assertEquals(3, store.commits);
     }
 
     @Test
@@ -55,7 +64,9 @@ public class AmeGramSettingsBackupTest {
         int commits;
         final SharedPreferences preferences = (SharedPreferences) Proxy.newProxyInstance(
                 SharedPreferences.class.getClassLoader(), new Class<?>[]{SharedPreferences.class}, (proxy, method, arguments) -> {
-                    if (method.getName().equals("getBoolean")) return memory.getOrDefault(arguments[0], arguments[1]);
+                    if (method.getName().equals("getBoolean") || method.getName().equals("getString")) {
+                        return memory.getOrDefault(arguments[0], arguments[1]);
+                    }
                     if (method.getName().equals("edit")) return editor();
                     throw new AssertionError("Unexpected preference access: " + method.getName());
                 });
@@ -64,9 +75,13 @@ public class AmeGramSettingsBackupTest {
             Map<String, Object> pending = new HashMap<>();
             return (SharedPreferences.Editor) Proxy.newProxyInstance(SharedPreferences.Editor.class.getClassLoader(),
                     new Class<?>[]{SharedPreferences.Editor.class}, (proxy, method, arguments) -> {
-                        if (method.getName().equals("putBoolean")) {
+                        if (method.getName().equals("putBoolean") || method.getName().equals("putString")) {
                             pending.put((String) arguments[0], arguments[1]);
                             return proxy;
+                        }
+                        if (method.getName().equals("apply")) {
+                            memory.putAll(pending);
+                            return null;
                         }
                         if (method.getName().equals("commit")) {
                             commits++;

@@ -14,6 +14,8 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -23,8 +25,9 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.NotificationCenter;
-import org.telegram.messenger.amegram.AmeGramConfig;
+import org.telegram.messenger.amegram.AmeGramAccent;
 import org.telegram.messenger.amegram.AmeGramBackup;
+import org.telegram.messenger.amegram.AmeGramConfig;
 import org.telegram.messenger.amegram.AmeGramSettings;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -53,6 +56,7 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
     private FrameLayout root;
     private LinearLayout content;
     private Switch oledSwitch;
+    private TextView accentAction;
     private final ArrayList<TextView> backupActions = new ArrayList<>();
     private TextView backupStatus;
     private boolean busy;
@@ -111,6 +115,7 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
         addText(context, R.string.AmeGramUnofficial, false);
         addText(context, R.string.AmeGramAppearance, true);
         addLink(context, R.string.AmeGramTelegramAppearance, () -> new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+        accentAction = addAction(context, R.string.AmeGramThemes, this::showAccentPicker);
         oledSwitch = new Switch(context);
         oledSwitch.setText(LocaleController.getString(R.string.AmeGramOledBackground));
         oledSwitch.setTextSize(16);
@@ -196,6 +201,69 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
         return view;
     }
 
+    private static String accentName(AmeGramAccent accent) {
+        switch (accent) {
+            case BLUE:
+                return LocaleController.getString(R.string.AmeGramAccentBlue);
+            case TEAL:
+                return LocaleController.getString(R.string.AmeGramAccentTeal);
+            case ROSE:
+                return LocaleController.getString(R.string.AmeGramAccentRose);
+            default:
+                return LocaleController.getString(R.string.AmeGramAccentPurple);
+        }
+    }
+
+    private void showAccentPicker() {
+        Context context = getParentActivity();
+        if (busy || context == null) return;
+        boolean dark = Theme.isCurrentThemeDark();
+        RadioGroup choices = new RadioGroup(context);
+        choices.setOrientation(RadioGroup.VERTICAL);
+        choices.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), 0);
+        TextView preview = new TextView(context);
+        preview.setTextSize(16);
+        preview.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(12),
+                AndroidUtilities.dp(12), AndroidUtilities.dp(12));
+        preview.setBackgroundColor(AmeGramPalette.background(dark, settings.usesOledDarkBackground()));
+
+        AmeGramAccent initial = settings.accent();
+        int initialId = View.NO_ID;
+        for (AmeGramAccent accent : AmeGramAccent.values()) {
+            RadioButton option = new RadioButton(context);
+            option.setId(View.generateViewId());
+            option.setTag(accent);
+            option.setText(accentName(accent));
+            option.setTextColor(AmeGramPalette.text(dark));
+            option.setButtonTintList(ColorStateList.valueOf(AmeGramPalette.accessibleAccent(accent, dark)));
+            option.setTextSize(16);
+            option.setMinHeight(AndroidUtilities.dp(48));
+            choices.addView(option, new RadioGroup.LayoutParams(-1, -2));
+            if (accent == initial) initialId = option.getId();
+        }
+        choices.addView(preview, new RadioGroup.LayoutParams(-1, -2));
+        choices.setOnCheckedChangeListener((group, checkedId) -> {
+            View checked = group.findViewById(checkedId);
+            if (checked == null) return;
+            AmeGramAccent accent = (AmeGramAccent) checked.getTag();
+            preview.setTextColor(AmeGramPalette.accessibleAccent(accent, dark));
+            preview.setText(LocaleController.formatString(R.string.AmeGramAccentPreview, accentName(accent)));
+        });
+        choices.check(initialId);
+
+        showSettingsDialog(new AlertDialog.Builder(context)
+                .setTitle(LocaleController.getString(R.string.AmeGramThemes))
+                .setView(choices)
+                .setPositiveButton(LocaleController.getString(R.string.AmeGramAccentApply), (dialog, which) -> {
+                    View checked = choices.findViewById(choices.getCheckedRadioButtonId());
+                    if (checked != null) {
+                        settings.setAccent((AmeGramAccent) checked.getTag());
+                        applyPalette();
+                    }
+                })
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null));
+    }
+
     private void openBackupPicker(boolean export) {
         if (busy || getParentActivity() == null) return;
         Intent intent = new Intent(export ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
@@ -249,10 +317,13 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
 
     private void confirmImport(AmeGramBackup.Snapshot snapshot) {
         if (destroyed || getParentActivity() == null) return;
-        String preview = LocaleController.formatString(R.string.AmeGramBackupImportPreview,
-                LocaleController.getString(snapshot.oledDarkBackground
-                        ? R.string.AmeGramBackupOledOn : R.string.AmeGramBackupOledOff));
-        showBackupDialog(new AlertDialog.Builder(getParentActivity())
+        String oled = LocaleController.getString(snapshot.oledDarkBackground
+                ? R.string.AmeGramBackupOledOn : R.string.AmeGramBackupOledOff);
+        String accent = snapshot.accent == null
+                ? LocaleController.getString(R.string.AmeGramBackupKeepAccent)
+                : LocaleController.formatString(R.string.AmeGramAccentValue, accentName(snapshot.accent));
+        String preview = LocaleController.formatString(R.string.AmeGramBackupImportPreview, oled, accent);
+        showSettingsDialog(new AlertDialog.Builder(getParentActivity())
                 .setTitle(LocaleController.getString(R.string.AmeGramBackupImport))
                 .setMessage(preview)
                 .setPositiveButton(LocaleController.getString(R.string.AmeGramBackupRestore), (dialog, which) -> restoreBackup(snapshot))
@@ -261,11 +332,11 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
 
     private void confirmReset() {
         if (busy || getParentActivity() == null) return;
-        showBackupDialog(new AlertDialog.Builder(getParentActivity())
+        showSettingsDialog(new AlertDialog.Builder(getParentActivity())
                 .setTitle(LocaleController.getString(R.string.AmeGramBackupReset))
                 .setMessage(LocaleController.getString(R.string.AmeGramBackupResetInfo))
                 .setPositiveButton(LocaleController.getString(R.string.AmeGramBackupResetAction),
-                        (dialog, which) -> restoreBackup(new AmeGramBackup.Snapshot(false)))
+                        (dialog, which) -> restoreBackup(new AmeGramBackup.Snapshot(false, AmeGramAccent.DEFAULT)))
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null));
     }
 
@@ -316,6 +387,10 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
         busy = value;
         busyMessage = message;
         if (oledSwitch != null) oledSwitch.setEnabled(!busy);
+        if (accentAction != null) {
+            accentAction.setEnabled(!busy);
+            accentAction.setAlpha(busy ? 0.5f : 1f);
+        }
         for (TextView action : backupActions) {
             action.setEnabled(!busy);
             action.setAlpha(busy ? 0.5f : 1f);
@@ -328,13 +403,13 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
 
     private void showBackupMessage(int message) {
         if (destroyed || getParentActivity() == null) return;
-        showBackupDialog(new AlertDialog.Builder(getParentActivity())
+        showSettingsDialog(new AlertDialog.Builder(getParentActivity())
                 .setTitle(LocaleController.getString(R.string.AmeGramBackup))
                 .setMessage(LocaleController.getString(message))
                 .setPositiveButton(LocaleController.getString(R.string.OK), null));
     }
 
-    private void showBackupDialog(AlertDialog.Builder builder) {
+    private void showSettingsDialog(AlertDialog.Builder builder) {
         AlertDialog dialog = builder.create();
         boolean dark = Theme.isCurrentThemeDark();
         dialog.setBlurParams(1f, false, false);
@@ -344,7 +419,7 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
             for (int type : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
                 View button = dialog.getButton(type);
                 if (button instanceof TextView) {
-                    ((TextView) button).setTextColor(AmeGramPalette.accessibleAccent(dark));
+                    ((TextView) button).setTextColor(AmeGramPalette.accessibleAccent(settings.accent(), dark));
                 }
             }
         }
@@ -368,14 +443,17 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
         boolean oled = settings.usesOledDarkBackground();
         int background = AmeGramPalette.background(dark, oled);
         int surface = AmeGramPalette.surface(dark, oled);
-        int accent = AmeGramPalette.accessibleAccent(dark);
+        AmeGramAccent selected = settings.accent();
+        int accent = AmeGramPalette.accessibleAccent(selected, dark);
+        int ripple = (accent & 0x00FFFFFF) | (dark ? 0x33000000 : 0x22000000);
+        accentAction.setText(LocaleController.formatString(R.string.AmeGramThemesCurrent, accentName(selected)));
         root.setBackgroundColor(background);
         for (TextView view : bodyViews) {
             view.setTextColor(AmeGramPalette.secondaryText(dark));
         }
         for (TextView view : headingViews) view.setTextColor(accent);
         for (View view : surfaceViews) {
-            view.setBackground(Theme.createSelectorDrawable(dark ? 0x33A78BFA : 0x227C3AED, 2));
+            view.setBackground(Theme.createSelectorDrawable(ripple, 2));
             // Selector + solid backing are drawn together, without blur or translucency of the surface.
             android.graphics.drawable.Drawable selector = view.getBackground();
             view.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{

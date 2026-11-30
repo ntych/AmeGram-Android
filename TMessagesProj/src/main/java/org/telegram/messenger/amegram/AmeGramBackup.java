@@ -26,9 +26,16 @@ public final class AmeGramBackup {
 
     public static final class Snapshot {
         public final boolean oledDarkBackground;
+        /** Absent in version 1 backups, which leave the current accent alone. */
+        public final AmeGramAccent accent;
 
         public Snapshot(boolean oledDarkBackground) {
+            this(oledDarkBackground, null);
+        }
+
+        public Snapshot(boolean oledDarkBackground, AmeGramAccent accent) {
             this.oledDarkBackground = oledDarkBackground;
+            this.accent = accent;
         }
     }
 
@@ -40,9 +47,12 @@ public final class AmeGramBackup {
             writer.setIndent("  ");
             writer.beginObject();
             writer.name("format").value(FORMAT);
-            writer.name("version").value(1);
+            writer.name("version").value(snapshot.accent == null ? 1 : 2);
             writer.name("settings").beginObject();
             writer.name("oled_dark_background").value(snapshot.oledDarkBackground);
+            if (snapshot.accent != null) {
+                writer.name("accent").value(snapshot.accent.id);
+            }
             writer.endObject();
             writer.endObject();
         }
@@ -67,6 +77,7 @@ public final class AmeGramBackup {
                 reader.setStrictness(Strictness.STRICT);
                 Set<String> fields = new HashSet<>();
                 Snapshot snapshot = null;
+                String version = null;
                 reader.beginObject();
                 while (reader.hasNext()) {
                     String name = reader.nextName();
@@ -76,7 +87,8 @@ public final class AmeGramBackup {
                             if (reader.peek() != JsonToken.STRING || !FORMAT.equals(reader.nextString())) throw new IOException();
                             break;
                         case "version":
-                            if (reader.peek() != JsonToken.NUMBER || !"1".equals(reader.nextString())) throw new IOException();
+                            if (reader.peek() != JsonToken.NUMBER) throw new IOException();
+                            version = reader.nextString();
                             break;
                         case "settings":
                             snapshot = readSettings(reader);
@@ -87,6 +99,8 @@ public final class AmeGramBackup {
                 }
                 reader.endObject();
                 if (fields.size() != 3 || snapshot == null || reader.peek() != JsonToken.END_DOCUMENT) throw new IOException();
+                String expectedVersion = snapshot.accent == null ? "1" : "2";
+                if (!expectedVersion.equals(version)) throw new IOException();
                 return snapshot;
             }
         } catch (IOException | IllegalStateException | IllegalArgumentException error) {
@@ -98,13 +112,24 @@ public final class AmeGramBackup {
     private static Snapshot readSettings(JsonReader reader) throws IOException {
         reader.beginObject();
         Boolean oled = null;
+        AmeGramAccent accent = null;
         while (reader.hasNext()) {
-            if (!"oled_dark_background".equals(reader.nextName()) || oled != null
-                    || reader.peek() != JsonToken.BOOLEAN) throw new IOException();
-            oled = reader.nextBoolean();
+            switch (reader.nextName()) {
+                case "oled_dark_background":
+                    if (oled != null || reader.peek() != JsonToken.BOOLEAN) throw new IOException();
+                    oled = reader.nextBoolean();
+                    break;
+                case "accent":
+                    if (accent != null || reader.peek() != JsonToken.STRING) throw new IOException();
+                    accent = AmeGramAccent.fromId(reader.nextString());
+                    if (accent == null) throw new IOException();
+                    break;
+                default:
+                    throw new IOException();
+            }
         }
         reader.endObject();
         if (oled == null) throw new IOException();
-        return new Snapshot(oled);
+        return new Snapshot(oled, accent);
     }
 }
