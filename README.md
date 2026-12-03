@@ -10,8 +10,8 @@ The goal is a maintainable, feature-rich client with modern functionality, class
 
 - AmeGram Settings entry in the existing Settings screen.
 - A persistent, device-local OLED background preference for **AmeGram Settings only**, effective with Telegram's dark theme.
-- AmeThemes offers four accent colors with a live preview in AmeGram Settings.
-- AmeBackup can export, preview, import and reset the OLED background and accent via the Android document picker; see [scope and verification](docs/AMEBACKUP.md).
+- AmeThemes previews accent colors, three text sizes and compact or comfortable rows in AmeGram Settings.
+- AmeBackup can export, preview, import and reset the OLED background, accent, text size and row spacing via the Android document picker; see [scope and verification](docs/AMEBACKUP.md).
 - Links to existing Telegram appearance, folders, notification and privacy settings.
 - An informational AmeLab section; no experimental controls are available yet.
 - Central light/dark design tokens, English/Russian text, independent temporary launcher monogram and application ID `dev.umi.amegram` (`.beta` for the regular debug build).

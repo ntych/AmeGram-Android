@@ -26,26 +26,41 @@ public class AmeGramSettingsBackupTest {
     }
 
     @Test
-    public void restoresNewCopiesAndKeepsAccentOnLegacyImport() throws Exception {
+    public void restoresOnlyFieldsPresentInEachBackupVersion() throws Exception {
         Store store = new Store();
         store.memory.put("unrelated", "keep");
         AmeGramSettings settings = new AmeGramSettings(store.preferences);
         assertEquals(AmeGramAccent.DEFAULT, settings.accent());
+        assertEquals(AmeGramTextSize.STANDARD, settings.textSize());
+        assertFalse(settings.compactRows());
         settings.setAccent(AmeGramAccent.TEAL);
+        settings.setReadingLayout(AmeGramTextSize.LARGE, true);
         byte[] legacy = AmeGramBackup.encode(new AmeGramBackup.Snapshot(true));
         assertTrue(settings.restore(AmeGramBackup.decode(new ByteArrayInputStream(legacy))));
         assertEquals(AmeGramAccent.TEAL, new AmeGramSettings(store.preferences).accent());
         assertTrue(settings.usesOledDarkBackground());
+        assertEquals(AmeGramTextSize.LARGE, settings.textSize());
+        assertTrue(settings.compactRows());
         assertTrue(settings.restore(new AmeGramBackup.Snapshot(true, AmeGramAccent.ROSE)));
         assertEquals(AmeGramAccent.ROSE.id, store.disk.get("accent"));
         assertTrue(new AmeGramSettings(store.preferences).usesOledDarkBackground());
         assertEquals(true, store.disk.get("oled_dark_background"));
+        assertEquals(AmeGramTextSize.LARGE, settings.textSize());
+        assertTrue(settings.compactRows());
         assertEquals("keep", store.memory.get("unrelated"));
-        assertTrue(settings.restore(new AmeGramBackup.Snapshot(false, AmeGramAccent.DEFAULT)));
+        byte[] allSettings = AmeGramBackup.encode(settings.snapshot());
+        assertTrue(settings.restore(new AmeGramBackup.Snapshot(
+                false, AmeGramAccent.DEFAULT, AmeGramTextSize.STANDARD, false)));
         assertFalse(settings.usesOledDarkBackground());
         assertEquals(AmeGramAccent.DEFAULT, settings.accent());
+        assertEquals(AmeGramTextSize.STANDARD, settings.textSize());
+        assertFalse(settings.compactRows());
+        assertTrue(settings.restore(AmeGramBackup.decode(new ByteArrayInputStream(allSettings))));
+        assertEquals(AmeGramTextSize.LARGE.id, store.disk.get("text_size"));
+        assertEquals(true, store.disk.get("compact_rows"));
+        assertEquals(AmeGramAccent.ROSE, settings.accent());
         assertEquals("keep", store.memory.get("unrelated"));
-        assertEquals(3, store.commits);
+        assertEquals(4, store.commits);
     }
 
     @Test

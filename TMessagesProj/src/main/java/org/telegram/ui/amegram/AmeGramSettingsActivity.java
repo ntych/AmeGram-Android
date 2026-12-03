@@ -29,6 +29,7 @@ import org.telegram.messenger.amegram.AmeGramAccent;
 import org.telegram.messenger.amegram.AmeGramBackup;
 import org.telegram.messenger.amegram.AmeGramConfig;
 import org.telegram.messenger.amegram.AmeGramSettings;
+import org.telegram.messenger.amegram.AmeGramTextSize;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -51,12 +52,13 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
     private static final int IMPORT_SETTINGS = 12072;
     private final ArrayList<TextView> bodyViews = new ArrayList<>();
     private final ArrayList<TextView> headingViews = new ArrayList<>();
-    private final ArrayList<View> surfaceViews = new ArrayList<>();
+    private final ArrayList<TextView> surfaceViews = new ArrayList<>();
     private AmeGramSettings settings;
     private FrameLayout root;
     private LinearLayout content;
     private Switch oledSwitch;
     private TextView accentAction;
+    private TextView readingLayoutAction;
     private final ArrayList<TextView> backupActions = new ArrayList<>();
     private TextView backupStatus;
     private boolean busy;
@@ -116,15 +118,13 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
         addText(context, R.string.AmeGramAppearance, true);
         addLink(context, R.string.AmeGramTelegramAppearance, () -> new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
         accentAction = addAction(context, R.string.AmeGramThemes, this::showAccentPicker);
+        readingLayoutAction = addAction(context, R.string.AmeGramReadingLayout, this::showReadingLayoutPicker);
         oledSwitch = new Switch(context);
         oledSwitch.setText(LocaleController.getString(R.string.AmeGramOledBackground));
-        oledSwitch.setTextSize(16);
         oledSwitch.setGravity(Gravity.CENTER_VERTICAL);
-        oledSwitch.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(8), AndroidUtilities.dp(16), AndroidUtilities.dp(8));
-        oledSwitch.setMinHeight(AndroidUtilities.dp(56));
+        oledSwitch.setSwitchPadding(AndroidUtilities.dp(8));
         oledSwitch.setChecked(settings.usesOledDarkBackground());
         content.addView(oledSwitch, new LinearLayout.LayoutParams(-1, -2));
-        bodyViews.add(oledSwitch);
         surfaceViews.add(oledSwitch);
         oledSwitch.setOnCheckedChangeListener((button, checked) -> {
             if (updatingControls) return;
@@ -185,8 +185,7 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
 
     private TextView addAction(Context context, int title, Runnable action) {
         TextView view = addText(context, title, false);
-        view.setTextSize(16);
-        view.setMinHeight(AndroidUtilities.dp(56));
+        bodyViews.remove(view);
         view.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         view.setFocusable(true);
         view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -264,6 +263,94 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null));
     }
 
+    private static String textSizeName(AmeGramTextSize size) {
+        switch (size) {
+            case LARGE:
+                return LocaleController.getString(R.string.AmeGramTextSizeLarge);
+            case EXTRA_LARGE:
+                return LocaleController.getString(R.string.AmeGramTextSizeExtraLarge);
+            default:
+                return LocaleController.getString(R.string.AmeGramTextSizeStandard);
+        }
+    }
+
+    private static String rowDensityName(boolean compact) {
+        return LocaleController.getString(compact ? R.string.AmeGramRowsCompact : R.string.AmeGramRowsComfortable);
+    }
+
+    private static void styleSettingsRow(TextView row, AmeGramTextSize size, boolean compact, int normalPaddingDp) {
+        int verticalPadding = AndroidUtilities.dp(compact ? 6 : normalPaddingDp);
+        row.setTextSize(16 + size.extraSp);
+        row.setMinHeight(AndroidUtilities.dp(compact ? 48 : 56));
+        row.setPaddingRelative(AndroidUtilities.dp(16), verticalPadding, AndroidUtilities.dp(16), verticalPadding);
+    }
+
+    private void showReadingLayoutPicker() {
+        Context context = getParentActivity();
+        if (busy || context == null) return;
+        boolean dark = Theme.isCurrentThemeDark();
+        int textColor = AmeGramPalette.text(dark);
+        int accent = AmeGramPalette.accessibleAccent(settings.accent(), dark);
+        LinearLayout form = new LinearLayout(context);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), 0);
+
+        RadioGroup sizes = new RadioGroup(context);
+        sizes.setOrientation(RadioGroup.VERTICAL);
+        AmeGramTextSize initialSize = settings.textSize();
+        for (AmeGramTextSize size : AmeGramTextSize.values()) {
+            RadioButton option = new RadioButton(context);
+            option.setId(View.generateViewId());
+            option.setTag(size);
+            option.setText(textSizeName(size));
+            option.setTextColor(textColor);
+            option.setTextSize(16);
+            option.setButtonTintList(ColorStateList.valueOf(accent));
+            option.setMinHeight(AndroidUtilities.dp(48));
+            sizes.addView(option, new RadioGroup.LayoutParams(-1, -2));
+            if (size == initialSize) sizes.check(option.getId());
+        }
+        form.addView(sizes, new LinearLayout.LayoutParams(-1, -2));
+
+        Switch compact = new Switch(context);
+        compact.setText(LocaleController.getString(R.string.AmeGramRowsCompact));
+        compact.setTextColor(textColor);
+        compact.setTextSize(16);
+        compact.setThumbTintList(ColorStateList.valueOf(accent));
+        compact.setGravity(Gravity.CENTER_VERTICAL);
+        compact.setSwitchPadding(AndroidUtilities.dp(8));
+        compact.setMinHeight(AndroidUtilities.dp(48));
+        compact.setChecked(settings.compactRows());
+        form.addView(compact, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView preview = new TextView(context);
+        preview.setText(LocaleController.getString(R.string.AmeGramReadingLayoutPreview));
+        preview.setTextColor(textColor);
+        preview.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        preview.setBackgroundColor(AmeGramPalette.background(dark, settings.usesOledDarkBackground()));
+        form.addView(preview, new LinearLayout.LayoutParams(-1, -2));
+
+        Runnable updatePreview = () -> styleSettingsRow(preview, selectedSize(sizes, initialSize), compact.isChecked(), 12);
+        sizes.setOnCheckedChangeListener((group, id) -> updatePreview.run());
+        compact.setOnCheckedChangeListener((button, checked) -> updatePreview.run());
+        updatePreview.run();
+
+        showSettingsDialog(new AlertDialog.Builder(context)
+                .setTitle(LocaleController.getString(R.string.AmeGramReadingLayout))
+                .setView(form)
+                .setPositiveButton(LocaleController.getString(R.string.AmeGramReadingLayoutApply), (dialog, which) -> {
+                    if (busy || destroyed) return;
+                    settings.setReadingLayout(selectedSize(sizes, initialSize), compact.isChecked());
+                    applyPalette();
+                })
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null));
+    }
+
+    private static AmeGramTextSize selectedSize(RadioGroup sizes, AmeGramTextSize fallback) {
+        View checked = sizes.findViewById(sizes.getCheckedRadioButtonId());
+        return checked == null ? fallback : (AmeGramTextSize) checked.getTag();
+    }
+
     private void openBackupPicker(boolean export) {
         if (busy || getParentActivity() == null) return;
         Intent intent = new Intent(export ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
@@ -322,7 +409,11 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
         String accent = snapshot.accent == null
                 ? LocaleController.getString(R.string.AmeGramBackupKeepAccent)
                 : LocaleController.formatString(R.string.AmeGramAccentValue, accentName(snapshot.accent));
-        String preview = LocaleController.formatString(R.string.AmeGramBackupImportPreview, oled, accent);
+        String layout = snapshot.textSize == null
+                ? LocaleController.getString(R.string.AmeGramBackupKeepReadingLayout)
+                : LocaleController.formatString(R.string.AmeGramReadingLayoutCurrent,
+                        textSizeName(snapshot.textSize), rowDensityName(snapshot.compactRows));
+        String preview = LocaleController.formatString(R.string.AmeGramBackupImportPreview, oled, accent, layout);
         showSettingsDialog(new AlertDialog.Builder(getParentActivity())
                 .setTitle(LocaleController.getString(R.string.AmeGramBackupImport))
                 .setMessage(preview)
@@ -336,7 +427,8 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
                 .setTitle(LocaleController.getString(R.string.AmeGramBackupReset))
                 .setMessage(LocaleController.getString(R.string.AmeGramBackupResetInfo))
                 .setPositiveButton(LocaleController.getString(R.string.AmeGramBackupResetAction),
-                        (dialog, which) -> restoreBackup(new AmeGramBackup.Snapshot(false, AmeGramAccent.DEFAULT)))
+                        (dialog, which) -> restoreBackup(new AmeGramBackup.Snapshot(
+                                false, AmeGramAccent.DEFAULT, AmeGramTextSize.STANDARD, false)))
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null));
     }
 
@@ -387,18 +479,21 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
         busy = value;
         busyMessage = message;
         if (oledSwitch != null) oledSwitch.setEnabled(!busy);
-        if (accentAction != null) {
-            accentAction.setEnabled(!busy);
-            accentAction.setAlpha(busy ? 0.5f : 1f);
-        }
+        setActionBusy(accentAction);
+        setActionBusy(readingLayoutAction);
         for (TextView action : backupActions) {
-            action.setEnabled(!busy);
-            action.setAlpha(busy ? 0.5f : 1f);
+            setActionBusy(action);
         }
         if (backupStatus != null) {
             if (busy) backupStatus.setText(LocaleController.getString(message));
             backupStatus.setVisibility(busy ? View.VISIBLE : View.GONE);
         }
+    }
+
+    private void setActionBusy(TextView action) {
+        if (action == null) return;
+        action.setEnabled(!busy);
+        action.setAlpha(busy ? 0.5f : 1f);
     }
 
     private void showBackupMessage(int message) {
@@ -446,19 +541,28 @@ public final class AmeGramSettingsActivity extends BaseFragment implements Notif
         AmeGramAccent selected = settings.accent();
         int accent = AmeGramPalette.accessibleAccent(selected, dark);
         int ripple = (accent & 0x00FFFFFF) | (dark ? 0x33000000 : 0x22000000);
+        AmeGramTextSize size = settings.textSize();
+        boolean compact = settings.compactRows();
         accentAction.setText(LocaleController.formatString(R.string.AmeGramThemesCurrent, accentName(selected)));
+        readingLayoutAction.setText(LocaleController.formatString(R.string.AmeGramReadingLayoutCurrent,
+                textSizeName(size), rowDensityName(compact)));
         root.setBackgroundColor(background);
         for (TextView view : bodyViews) {
+            view.setTextSize(14 + size.extraSp);
             view.setTextColor(AmeGramPalette.secondaryText(dark));
         }
-        for (TextView view : headingViews) view.setTextColor(accent);
-        for (View view : surfaceViews) {
+        for (TextView view : headingViews) {
+            view.setTextSize(16 + size.extraSp);
+            view.setTextColor(accent);
+        }
+        for (TextView view : surfaceViews) {
             view.setBackground(Theme.createSelectorDrawable(ripple, 2));
             // Selector + solid backing are drawn together, without blur or translucency of the surface.
             android.graphics.drawable.Drawable selector = view.getBackground();
             view.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
                     new android.graphics.drawable.ColorDrawable(surface), selector}));
-            ((TextView) view).setTextColor(AmeGramPalette.text(dark));
+            view.setTextColor(AmeGramPalette.text(dark));
+            styleSettingsRow(view, size, compact, view == oledSwitch ? 8 : 12);
         }
         oledSwitch.setThumbTintList(ColorStateList.valueOf(accent));
         oledSwitch.setTrackTintList(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
