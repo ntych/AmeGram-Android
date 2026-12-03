@@ -6,16 +6,17 @@
 | --- | --- |
 | AmeGram Settings entry | Implemented inside upstream Settings; active account is propagated |
 | Appearance and AmeThemes | Four preset accents with immediate preview and save/cancel. Applies to AmeGram Settings. Colors follow light, dark and OLED modes. The Telegram themes link remains available |
+| Text and spacing (catalog #11 and #12) | Three text sizes and a compact row option for AmeGram Settings. Changes are previewed before applying. Android font scaling still applies, and compact touch targets have a 48 dp minimum |
 | OLED background | Implemented persistent local preference; only AmeGram Settings in dark mode |
 | Chat organization | Link to real upstream folder settings; no additional server quota promised |
 | Notifications | Link to real upstream notification settings |
 | Privacy | Link to real upstream privacy/security settings |
 | AmeLab | Informational, noninteractive placeholder; no experiments available |
-| AmeBackup (catalog #87) | Document export, previewed import and reset for OLED and accent. Version 1 imports preserve the current accent. Android UI/device validation pending |
+| AmeBackup (catalog #87) | Document export, previewed import and reset for OLED, accent, text size and row spacing. Older files preserve settings absent from their schema. Android UI/device validation pending |
 | About | Version, developer, slogan and unofficial-client notice |
 | Identity | Independent package, alpha version, localized app labels and temporary A monogram; APK/service verification remains blocked |
 | Liquid Glass | Runtime/settings gate disabled and control omitted; wider upstream blur/navigation cleanup is pending |
-| Local storage | `amegram_settings` SharedPreferences; OLED boolean and accent preset ID |
+| Local storage | `amegram_settings` SharedPreferences; OLED, accent preset, text size preset and compact row preference |
 | Tests | Palette, backup codec and storage-boundary JVM tests; preference/backup instrumentation tests added. Execution and Android limitations are recorded in AMEBACKUP.md |
 
 “Implemented” describes source changes, not a verified installable application. See VERIFICATION.md.
