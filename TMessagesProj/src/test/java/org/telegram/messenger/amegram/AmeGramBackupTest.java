@@ -14,18 +14,33 @@ public class AmeGramBackupTest {
     private static final String VALID = "{\"format\":\"amegram-settings\",\"version\":1,\"settings\":{\"oled_dark_background\":true}}";
 
     @Test
-    public void bothPreferenceValuesRoundTrip() throws Exception {
+    public void versionTwoRoundTripsEveryAccentAndOledValue() throws Exception {
         for (boolean oled : new boolean[]{false, true}) {
-            byte[] bytes = AmeGramBackup.encode(new AmeGramBackup.Snapshot(oled));
-            assertTrue(bytes.length < AmeGramBackup.MAX_BYTES);
-            assertEquals(oled, AmeGramBackup.decode(new ByteArrayInputStream(bytes)).oledDarkBackground);
+            for (AmeGramAccent accent : AmeGramAccent.values()) {
+                byte[] bytes = AmeGramBackup.encode(new AmeGramBackup.Snapshot(oled, accent));
+                assertTrue(bytes.length < AmeGramBackup.MAX_BYTES);
+                AmeGramBackup.Snapshot restored = AmeGramBackup.decode(new ByteArrayInputStream(bytes));
+                assertEquals(oled, restored.oledDarkBackground);
+                assertEquals(accent, restored.accent);
+            }
+        }
+    }
+
+    @Test
+    public void accentMustMatchSchemaAndUseOneKnownId() {
+        String versionTwo = VALID.replace("\"version\":1", "\"version\":2");
+        reject(VALID.replace("true", "true,\"accent\":\"teal\""));
+        for (String accent : new String[]{"null", "true", "\"custom\"", "\"teal\",\"accent\":\"rose\""}) {
+            reject(versionTwo.replace("true", "true,\"accent\":" + accent));
         }
     }
 
     @Test
     public void fieldOrderAndWhitespaceAreNotSignificant() throws Exception {
         String text = " { \"settings\":{\"oled_dark_background\":false},\"version\":1,\"format\":\"amegram-settings\" }\n";
-        assertFalse(AmeGramBackup.decode(stream(text)).oledDarkBackground);
+        AmeGramBackup.Snapshot snapshot = AmeGramBackup.decode(stream(text));
+        assertFalse(snapshot.oledDarkBackground);
+        assertNull(snapshot.accent);
     }
 
     @Test

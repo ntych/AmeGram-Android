@@ -6,9 +6,9 @@ The feature catalog is a backlog, not a release claim. Each milestone requires t
 
 Repository audit; fork/package boundaries; independent identity preparation; design tokens; native AmeGram Settings entry; one persistent OLED background setting scoped to that screen; existing Telegram settings links; default-off/unavailable experiment infrastructure; first unit and instrumentation tests. See FEATURES.md and VERIFICATION.md for status and limitations. No release has been published.
 
-## API-independent continuation: local settings backup
+## Local appearance and settings backup
 
-AmeBackup now exports, validates/previews/imports and resets the allowlisted OLED preference through Android document selection. No accounts, messages or authentication/configuration secrets are included. See [AMEBACKUP.md](AMEBACKUP.md) for the versioned format, tests and remaining Android interaction checks. Named local interface presets and a carefully scoped reduced-motion preference are subsequent candidates; experiments remain opt-in.
+AmeThemes offers four accent presets with a live preview before saving. AmeBackup exports, previews, imports and resets the OLED background and accent. Version 1 backups still restore the OLED preference and keep the current accent. See [AMEBACKUP.md](AMEBACKUP.md) for the versioned format, tests and remaining Android interaction checks. Named local interface presets and a carefully scoped reduced-motion preference are subsequent candidates; experiments remain opt-in.
 
 API-independent development continues while the configured APK milestone below is deferred. No API values are needed for source/resource/JVM verification.
 
@@ -26,7 +26,7 @@ Introduce AmeControl navigation as sections become real. Add local bookmarks/not
 
 ## Advanced tools
 
-AmeThemes, AmeFolders, AmePrivacy, AmeTools, AmeStats, AmeShortcuts and AmeProfiles are planned. AmeBackup has a narrow initial interface-settings implementation; broader settings coverage needs explicit schema additions. Add AmeLab experiments individually with default-off preferences and clearly stated scope. Review local encryption for private notes separately before storing sensitive content.
+AmeThemes starts with local accent presets. AmeFolders, AmePrivacy, AmeTools, AmeStats, AmeShortcuts and AmeProfiles are planned. Broader AmeBackup coverage needs explicit schema additions. Add AmeLab experiments individually with default-off preferences and clearly stated scope. Review local encryption for private notes separately before storing sensitive content.
 
 ## Release readiness
 

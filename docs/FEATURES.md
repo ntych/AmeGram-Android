@@ -5,17 +5,17 @@
 | Feature | Status and scope |
 | --- | --- |
 | AmeGram Settings entry | Implemented inside upstream Settings; active account is propagated |
-| Appearance | Existing Telegram themes link; independent AmeGram screen palette |
+| Appearance and AmeThemes | Four preset accents with immediate preview and save/cancel. Applies to AmeGram Settings. Colors follow light, dark and OLED modes. The Telegram themes link remains available |
 | OLED background | Implemented persistent local preference; only AmeGram Settings in dark mode |
 | Chat organization | Link to real upstream folder settings; no additional server quota promised |
 | Notifications | Link to real upstream notification settings |
 | Privacy | Link to real upstream privacy/security settings |
 | AmeLab | Informational, noninteractive placeholder; no experiments available |
-| AmeBackup (catalog #87) | Implemented for the single OLED interface preference: document export, validated import/preview/confirmation and scoped reset. No account/session/message backup; Android UI/device validation pending |
+| AmeBackup (catalog #87) | Document export, previewed import and reset for OLED and accent. Version 1 imports preserve the current accent. Android UI/device validation pending |
 | About | Version, developer, slogan and unofficial-client notice |
 | Identity | Independent package, alpha version, localized app labels and temporary A monogram; APK/service verification remains blocked |
 | Liquid Glass | Runtime/settings gate disabled and control omitted; wider upstream blur/navigation cleanup is pending |
-| Local storage | `amegram_settings` SharedPreferences; one boolean, no account or message data |
+| Local storage | `amegram_settings` SharedPreferences; OLED boolean and accent preset ID |
 | Tests | Palette, backup codec and storage-boundary JVM tests; preference/backup instrumentation tests added. Execution and Android limitations are recorded in AMEBACKUP.md |
 
 “Implemented” describes source changes, not a verified installable application. See VERIFICATION.md.

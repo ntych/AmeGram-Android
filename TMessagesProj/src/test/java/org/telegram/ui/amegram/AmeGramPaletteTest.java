@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 package org.telegram.ui.amegram;
 
+import org.telegram.messenger.amegram.AmeGramAccent;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -12,7 +13,9 @@ public class AmeGramPaletteTest {
                 for (int background : new int[]{AmeGramPalette.background(dark, oled), AmeGramPalette.surface(dark, oled)}) {
                     assertContrast(AmeGramPalette.text(dark), background);
                     assertContrast(AmeGramPalette.secondaryText(dark), background);
-                    assertContrast(AmeGramPalette.accessibleAccent(dark), background);
+                    for (AmeGramAccent accent : AmeGramAccent.values()) {
+                        assertContrast(AmeGramPalette.accessibleAccent(accent, dark), background);
+                    }
                 }
             }
         }

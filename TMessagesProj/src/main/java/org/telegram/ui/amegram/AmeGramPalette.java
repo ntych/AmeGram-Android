@@ -3,6 +3,8 @@
  */
 package org.telegram.ui.amegram;
 
+import org.telegram.messenger.amegram.AmeGramAccent;
+
 /** Solid design tokens. Use the darker accent for readable text on light surfaces. */
 public final class AmeGramPalette {
     public static final int ACCENT = 0xFF8B5CF6;
@@ -31,7 +33,16 @@ public final class AmeGramPalette {
         return dark ? 0xFFC4BED4 : 0xFF625B71;
     }
 
-    public static int accessibleAccent(boolean dark) {
-        return dark ? ACCENT_LIGHT : ACCENT_DARK;
+    public static int accessibleAccent(AmeGramAccent accent, boolean dark) {
+        switch (accent) {
+            case BLUE:
+                return dark ? 0xFF93C5FD : 0xFF1D4ED8;
+            case TEAL:
+                return dark ? 0xFF5EEAD4 : 0xFF0F766E;
+            case ROSE:
+                return dark ? 0xFFFDA4AF : 0xFFBE123C;
+            default:
+                return dark ? ACCENT_LIGHT : ACCENT_DARK;
+        }
     }
 }

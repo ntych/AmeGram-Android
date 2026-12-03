@@ -2,6 +2,9 @@
 
 ## 0.1.0-alpha — Unreleased
 
+- Add AmeThemes accent presets with live preview, confirmation and local persistence in AmeGram Settings.
+- Include the accent in AmeBackup v2. Importing v1 keeps the current accent.
+
 - Add AmeBackup document export, strict previewed import and confirmed reset for the scoped OLED interface preference; exclude accounts, messages and credentials.
 - Keep backup I/O off the UI/shared Telegram queues, report write failures and use solid, localized accessible controls/dialogs.
 - Add bounded codec/storage JVM regression tests and a future Android preference-backup round-trip test; document API-independent verification.
