@@ -28,14 +28,32 @@ public final class AmeGramBackup {
         public final boolean oledDarkBackground;
         /** Absent in version 1 backups, which leave the current accent alone. */
         public final AmeGramAccent accent;
+        /** Both layout fields are absent in versions 1 and 2. */
+        public final AmeGramTextSize textSize;
+        public final Boolean compactRows;
 
         public Snapshot(boolean oledDarkBackground) {
             this(oledDarkBackground, null);
         }
 
         public Snapshot(boolean oledDarkBackground, AmeGramAccent accent) {
+            this(oledDarkBackground, accent, null, null);
+        }
+
+        public Snapshot(boolean oledDarkBackground, AmeGramAccent accent,
+                        AmeGramTextSize textSize, Boolean compactRows) {
+            if ((textSize == null) != (compactRows == null) || (textSize != null && accent == null)) {
+                throw new IllegalArgumentException("Incomplete appearance settings.");
+            }
             this.oledDarkBackground = oledDarkBackground;
             this.accent = accent;
+            this.textSize = textSize;
+            this.compactRows = compactRows;
+        }
+
+        private int version() {
+            if (textSize != null) return 3;
+            return accent == null ? 1 : 2;
         }
     }
 
@@ -47,11 +65,15 @@ public final class AmeGramBackup {
             writer.setIndent("  ");
             writer.beginObject();
             writer.name("format").value(FORMAT);
-            writer.name("version").value(snapshot.accent == null ? 1 : 2);
+            writer.name("version").value(snapshot.version());
             writer.name("settings").beginObject();
             writer.name("oled_dark_background").value(snapshot.oledDarkBackground);
             if (snapshot.accent != null) {
                 writer.name("accent").value(snapshot.accent.id);
+            }
+            if (snapshot.textSize != null) {
+                writer.name("text_size").value(snapshot.textSize.id);
+                writer.name("compact_rows").value(snapshot.compactRows.booleanValue());
             }
             writer.endObject();
             writer.endObject();
@@ -99,8 +121,7 @@ public final class AmeGramBackup {
                 }
                 reader.endObject();
                 if (fields.size() != 3 || snapshot == null || reader.peek() != JsonToken.END_DOCUMENT) throw new IOException();
-                String expectedVersion = snapshot.accent == null ? "1" : "2";
-                if (!expectedVersion.equals(version)) throw new IOException();
+                if (!Integer.toString(snapshot.version()).equals(version)) throw new IOException();
                 return snapshot;
             }
         } catch (IOException | IllegalStateException | IllegalArgumentException error) {
@@ -113,6 +134,8 @@ public final class AmeGramBackup {
         reader.beginObject();
         Boolean oled = null;
         AmeGramAccent accent = null;
+        AmeGramTextSize size = null;
+        Boolean compact = null;
         while (reader.hasNext()) {
             switch (reader.nextName()) {
                 case "oled_dark_background":
@@ -124,12 +147,21 @@ public final class AmeGramBackup {
                     accent = AmeGramAccent.fromId(reader.nextString());
                     if (accent == null) throw new IOException();
                     break;
+                case "text_size":
+                    if (size != null || reader.peek() != JsonToken.STRING) throw new IOException();
+                    size = AmeGramTextSize.fromId(reader.nextString());
+                    if (size == null) throw new IOException();
+                    break;
+                case "compact_rows":
+                    if (compact != null || reader.peek() != JsonToken.BOOLEAN) throw new IOException();
+                    compact = reader.nextBoolean();
+                    break;
                 default:
                     throw new IOException();
             }
         }
         reader.endObject();
         if (oled == null) throw new IOException();
-        return new Snapshot(oled, accent);
+        return new Snapshot(oled, accent, size, compact);
     }
 }

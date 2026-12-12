@@ -11602,12 +11602,12 @@
     <string name="AmeGramSlogan">Telegram without the glass.</string>
     <string name="AmeGramAboutDetails">AmeGram %1$s · %2$s\n%3$s\n%4$s</string>
     <string name="AmeGramBackup">AmeBackup</string>
-    <string name="AmeGramBackupInfo">Saves the OLED background and accent color for AmeGram Settings.</string>
+    <string name="AmeGramBackupInfo">Saves the appearance of AmeGram Settings.</string>
     <string name="AmeGramBackupExport">Export settings</string>
     <string name="AmeGramBackupImport">Import settings</string>
     <string name="AmeGramBackupReset">Reset AmeGram settings</string>
     <string name="AmeGramBackupResetAction">Reset</string>
-    <string name="AmeGramBackupResetInfo">Restore the default AmeGram appearance? This turns off the OLED background and restores the purple accent.</string>
+    <string name="AmeGramBackupResetInfo">Restore default appearance? This turns off OLED and restores the purple accent, standard text and comfortable rows.</string>
     <string name="AmeGramBackupChooseFile">Choose a file in the system picker…</string>
     <string name="AmeGramBackupReading">Reading settings…</string>
     <string name="AmeGramBackupSaving">Saving settings…</string>
@@ -11619,7 +11619,7 @@
     <string name="AmeGramBackupRestore">Apply settings</string>
     <string name="AmeGramBackupOledOn">OLED background: on</string>
     <string name="AmeGramBackupOledOff">OLED background: off</string>
-    <string name="AmeGramBackupImportPreview">%1$s\n%2$s\n\nApply these appearance settings?</string>
+    <string name="AmeGramBackupImportPreview">%1$s\n%2$s\n%3$s\n\nApply these appearance settings?</string>
     <string name="WalletSearchGifts">Search gifts</string>
     <string name="WalletGiftOnCard">On Card</string>
     <string name="WalletGiftAddToCard">Add to Card</string>
@@ -11677,4 +11677,14 @@
     <string name="AmeGramAccentRose">Rose</string>
     <string name="AmeGramAccentPurple">Purple</string>
     <string name="AmeGramBackupKeepAccent">Keep the current accent color</string>
+    <string name="AmeGramReadingLayout">Text and spacing</string>
+    <string name="AmeGramReadingLayoutCurrent">Text and spacing · %1$s, %2$s</string>
+    <string name="AmeGramReadingLayoutApply">Apply</string>
+    <string name="AmeGramReadingLayoutPreview">Sample settings row</string>
+    <string name="AmeGramTextSizeStandard">Standard text</string>
+    <string name="AmeGramTextSizeLarge">Large text</string>
+    <string name="AmeGramTextSizeExtraLarge">Extra large text</string>
+    <string name="AmeGramRowsComfortable">Comfortable rows</string>
+    <string name="AmeGramRowsCompact">Compact rows</string>
+    <string name="AmeGramBackupKeepReadingLayout">Keep the current text size and row spacing</string>
 </resources>

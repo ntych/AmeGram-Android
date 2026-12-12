@@ -2,6 +2,9 @@
 
 ## 0.1.0-alpha — Unreleased
 
+- Add three text sizes and compact rows with a live preview in AmeGram Settings.
+- Include text size and row spacing in AmeBackup v3. Importing v1 or v2 preserves the current reading layout.
+
 - Add AmeThemes accent presets with live preview, confirmation and local persistence in AmeGram Settings.
 - Include the accent in AmeBackup v2. Importing v1 keeps the current accent.
 

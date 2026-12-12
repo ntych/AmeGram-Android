@@ -36,6 +36,36 @@ public class AmeGramBackupTest {
     }
 
     @Test
+    public void versionThreeRoundTripsAllReadingLayouts() throws Exception {
+        for (AmeGramTextSize size : AmeGramTextSize.values()) {
+            for (boolean compact : new boolean[]{false, true}) {
+                AmeGramBackup.Snapshot original = new AmeGramBackup.Snapshot(true, AmeGramAccent.TEAL, size, compact);
+                byte[] bytes = AmeGramBackup.encode(original);
+                AmeGramBackup.Snapshot restored = AmeGramBackup.decode(new ByteArrayInputStream(bytes));
+                assertTrue(restored.oledDarkBackground);
+                assertEquals(AmeGramAccent.TEAL, restored.accent);
+                assertEquals(size, restored.textSize);
+                assertEquals(Boolean.valueOf(compact), restored.compactRows);
+            }
+        }
+    }
+
+    @Test
+    public void versionThreeRequiresBothLayoutFieldsAndRejectsLegacyMismatches() {
+        String old = VALID.replace("\"version\":1", "\"version\":2")
+                .replace("true", "true,\"accent\":\"teal\"");
+        String current = old.replace("\"version\":2", "\"version\":3")
+                .replace("\"teal\"", "\"teal\",\"text_size\":\"large\",\"compact_rows\":true");
+        reject(current.replace("\"version\":3", "\"version\":2"));
+        reject(current.replace(",\"accent\":\"teal\"", ""));
+        reject(current.replace(",\"text_size\":\"large\"", ""));
+        reject(current.replace(",\"compact_rows\":true", ""));
+        reject(current.replace("\"large\"", "\"oversized\""));
+        reject(current.replace("\"compact_rows\":true", "\"compact_rows\":\"true\""));
+        reject(current.replace("\"compact_rows\":true", "\"compact_rows\":true,\"compact_rows\":false"));
+    }
+
+    @Test
     public void fieldOrderAndWhitespaceAreNotSignificant() throws Exception {
         String text = " { \"settings\":{\"oled_dark_background\":false},\"version\":1,\"format\":\"amegram-settings\" }\n";
         AmeGramBackup.Snapshot snapshot = AmeGramBackup.decode(stream(text));

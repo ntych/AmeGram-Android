@@ -8,7 +8,7 @@ Repository audit; fork/package boundaries; independent identity preparation; des
 
 ## Local appearance and settings backup
 
-AmeThemes offers four accent presets with a live preview before saving. AmeBackup exports, previews, imports and resets the OLED background and accent. Version 1 backups still restore the OLED preference and keep the current accent. See [AMEBACKUP.md](AMEBACKUP.md) for the versioned format, tests and remaining Android interaction checks. Named local interface presets and a carefully scoped reduced-motion preference are subsequent candidates; experiments remain opt-in.
+AmeThemes previews four accent presets, three text sizes and two row densities for the AmeGram Settings screen. AmeBackup covers those settings and the OLED background. Older backups restore their original fields and keep the current values for fields they lack. See [AMEBACKUP.md](AMEBACKUP.md) for the versioned format, tests and remaining Android interaction checks. Named local interface presets and a carefully scoped reduced-motion preference are subsequent candidates; experiments remain opt-in.
 
 API-independent development continues while the configured APK milestone below is deferred. No API values are needed for source/resource/JVM verification.
 
@@ -26,7 +26,7 @@ Introduce AmeControl navigation as sections become real. Add local bookmarks/not
 
 ## Advanced tools
 
-AmeThemes starts with local accent presets. AmeFolders, AmePrivacy, AmeTools, AmeStats, AmeShortcuts and AmeProfiles are planned. Broader AmeBackup coverage needs explicit schema additions. Add AmeLab experiments individually with default-off preferences and clearly stated scope. Review local encryption for private notes separately before storing sensitive content.
+AmeThemes starts with local accent and reading layout settings. AmeFolders, AmePrivacy, AmeTools, AmeStats, AmeShortcuts and AmeProfiles are planned. Broader AmeBackup coverage needs explicit schema additions. Add AmeLab experiments individually with default-off preferences and clearly stated scope. Review local encryption for private notes separately before storing sensitive content.
 
 ## Release readiness
 

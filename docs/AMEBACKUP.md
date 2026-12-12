@@ -1,12 +1,12 @@
 # AmeBackup: local interface settings
 
-AmeBackup exports, previews, imports and resets the **OLED background and accent color in AmeGram Settings**. Both settings are local to the device.
+AmeBackup exports, previews, imports and resets the **OLED background, accent color, text size and row spacing in AmeGram Settings**. Both settings are local to the device.
 
 ## User flow
 
 - Export opens Android's `ACTION_CREATE_DOCUMENT` picker with a JSON filename. The user selects the destination and provider; AmeGram has no backup server or automatic upload. A chosen document provider may itself store files in the cloud.
-- Import uses `ACTION_OPEN_DOCUMENT`. The entire file is validated before showing a localized preview of the settings to apply. Version 1 files display a note that the current accent will be kept. Preferences change only after **Apply settings**. Canceling selection or confirmation performs no setting write.
-- Reset asks for confirmation, then turns off the OLED background and restores the default purple accent.
+- Import uses `ACTION_OPEN_DOCUMENT`. The entire file is validated before showing a localized preview of the settings to apply. The preview tells the user which values a version 1 or 2 file will keep. Preferences change only after **Apply settings**. Canceling selection or confirmation performs no setting write.
+- Reset asks for confirmation, then turns off the OLED background and restores the purple accent, standard text and comfortable rows.
 - Document I/O and synchronous preference commits run on a dedicated background thread rather than the UI or Telegram's shared queues. Controls are disabled during an active operation. Failures are visible and are never reported as success.
 - Dialogs use solid AmeGram surfaces and the selected accent for actions. Rows keep 56 dp minimum touch targets and button accessibility semantics; status text uses a polite accessibility live region. No new custom animation is introduced.
 
@@ -19,19 +19,23 @@ UTF-8 JSON, at most **16 KiB**:
 ```json
 {
   "format": "amegram-settings",
-  "version": 2,
+  "version": 3,
   "settings": {
     "oled_dark_background": true,
-    "accent": "teal"
+    "accent": "teal",
+    "text_size": "large",
+    "compact_rows": true
   }
 }
 ```
+
+Version 3 requires a text size ID (`standard`, `large`, `extra_large`) and the compact rows boolean alongside the fields from version 2. Version 1 and 2 imports keep the current text size and row spacing.
 
 Version 2 requires one of four stable accent IDs (`purple`, `blue`, `teal`, `rose`) alongside the OLED boolean. Version 1 requires only the OLED boolean and leaves the current accent untouched on restore.
 
 `AmeGramBackup` uses the existing Gson streaming reader in strict mode. It rejects unknown or duplicate fields, unsupported/coerced versions, missing settings, incorrect types, trailing documents, malformed UTF-8 and oversized input. There is no generic preference-map import or reflection. Future settings require an explicit schema review; unknown newer formats are refused rather than partially applied.
 
-`AmeGramSettings.snapshot()` reads only the two allowlisted getters; it never enumerates `SharedPreferences.getAll()`. Restore uses one editor/commit in `amegram_settings` and never clears the preference file or opens upstream preference stores. Android commit failure is surfaced. As with Android SharedPreferences generally, failed disk writes may already have affected the in-memory value; the UI refreshes current state and does not claim durable success or rollback.
+`AmeGramSettings.snapshot()` reads only the allowlisted getters; it never enumerates `SharedPreferences.getAll()`. Restore uses one editor/commit in `amegram_settings` and never clears the preference file or opens upstream preference stores. Android commit failure is surfaced. As with Android SharedPreferences generally, failed disk writes may already have affected the in-memory value; the UI refreshes current state and does not claim durable success or rollback.
 
 The exported file is plain interface configuration, not encrypted private-data storage. Telegram API values, Firebase/Maps configuration, authentication/session keys, chat content and future unknown preference values cannot be exported by this schema.
 
